@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>2026 台中市長各區得票</title>
+<meta name="claude:search" content="2026 年台中市長選舉 29 個行政區的開票結果，以左右對稱的蝴蝶長條圖比較何欣純與江啟臣的得票。可切換票數或得票率，並依總票數或差距排序。類似選舉開票地圖的分區比較圖。">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 報紙選舉圖表版，冷靜、數字優先
+   IDEA: 開票夜的分區對照表，左右兩黨對壘
+   PICTURE: 29 列蝴蝶長條圖，中軸放區名與差距
+   COLOUR and TYPE: 白底、民進黨綠 / 國民黨藍、Noto Sans TC
+   LAYOUT: 標題+總票數，控制列，依區域分組的長條圖，資料來源 */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0f1418);--ink:light-dark(#151a1e,#e8edf0);--mute:light-dark(#5b666e,#9aa6ae);--rule:light-dark(#e1e6ea,#263039);--g:light-dark(#1b8a3a,#3cbf63);--b:light-dark(#1d3c9e,#6f8ff0);--gs:light-dark(#d6efdc,#183824);--bs:light-dark(#d9e1f7,#1b2647);--panel:light-dark(#f3f6f8,#161d23)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px);max-width:1240px;margin:0 auto}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+h1{font-size:clamp(28px,4.2vw,44px);line-height:1.1;margin:0 0 10px;font-weight:900;text-wrap:balance}
+.lede{color:var(--mute);margin:0 0 22px;max-width:62ch}
+.score{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:2px;border-radius:10px;overflow:hidden}
+.side{padding:14px 18px}.side.g{background:var(--gs)}.side.b{background:var(--bs);text-align:right}
+.side .nm{font-weight:700;font-size:17px}.side.g .nm{color:var(--g)}.side.b .nm{color:var(--b)}
+.side .v{font-size:clamp(24px,4vw,36px);font-weight:900;line-height:1.15}
+.side .s{color:var(--mute);font-size:14px}
+.meter{display:flex;height:10px;margin-top:2px}.meter i{display:block}
+</style>
+<header class="band">
+  <h1>何欣純以 3.5 萬票翻轉台中，拿下 29 區中的 16 區</h1>
+  <p class="lede">2026 年 11 月 28 日台中市長選舉，各行政區何欣純（民進黨）與江啟臣（國民黨）得票對照。可依總票數或兩人差距排序。</p>
+  <div class="score">
+    <div class="side g"><div class="nm">何欣純 · 民進黨 ✓</div><div class="v num">776,310</div><div class="s"><span class="num">50.68%</span> · 贏 16 區</div></div>
+    <div class="side b"><div class="nm">江啟臣 · 國民黨</div><div class="v num">741,231</div><div class="s">贏 13 區 · <span class="num">48.39%</span></div></div>
+  </div>
+  <div class="meter"><i style="width:50.68%;background:var(--g)"></i><i style="width:.92%;background:var(--mute)"></i><i style="width:48.39%;background:var(--b)"></i></div>
+</header>
+
+<style>
+.ctl{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;padding-top:0;padding-bottom:12px}
+.seg{display:inline-flex;border:1px solid var(--rule);border-radius:8px;overflow:hidden}
+.seg button{font:inherit;font-size:15px;border:0;background:transparent;color:var(--ink);padding:0 14px;min-height:40px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:700}
+.seg button:focus-visible{outline:2px solid var(--b);outline-offset:-2px}
+.ctl .lab{color:var(--mute);font-size:14px;margin-right:6px}
+</style>
+<div class="band ctl">
+  <div><span class="lab">數值</span><span class="seg" id="mode"><button data-v="votes" aria-pressed="true">票數</button><button data-v="pct" aria-pressed="false">得票率</button></span></div>
+  <div><span class="lab">排序</span><span class="seg" id="sort"><button data-v="total" aria-pressed="true">總票數</button><button data-v="margin" aria-pressed="false">差距</button></span></div>
+</div>
+
+<style>
+.chart{padding-top:4px}
+.head,.row{display:grid;grid-template-columns:minmax(0,1fr) 112px minmax(0,1fr);align-items:center}
+.head{font-size:14px;font-weight:700;padding-bottom:6px;border-bottom:2px solid var(--ink);position:sticky;top:0;background:var(--bg);z-index:2;padding-top:8px}
+.head .l{color:var(--g)}.head .r{color:var(--b);text-align:right}.head .c{text-align:center;color:var(--mute);font-weight:500}
+.grp{font-weight:700;font-size:15px;padding:16px 0 4px;border-bottom:1px solid var(--rule);display:flex;justify-content:space-between;gap:10px}
+.grp span{color:var(--mute);font-weight:400;font-size:14px}
+.row{min-height:34px;border-bottom:1px solid var(--rule)}
+.row:hover{background:var(--panel)}
+.track{display:flex;align-items:center;height:20px;gap:6px}
+.track.l{flex-direction:row-reverse}
+.bar{height:100%;border-radius:2px;transition:width .45s ease;flex:none}
+.l .bar{background:var(--g)}.r .bar{background:var(--b)}
+.lose .bar{opacity:.38}
+.val{font-size:13px;color:var(--mute)}.win .val{color:var(--ink);font-weight:700}
+.c{text-align:center;line-height:1.2;padding:4px 2px}
+.c b{display:block;font-size:15px}
+.c small{font-size:12px;font-weight:700}
+.c small.g{color:var(--g)}.c small.b{color:var(--b)}
+@media(max-width:600px){.head,.row{grid-template-columns:minmax(0,1fr) 78px minmax(0,1fr)}.val{font-size:12px}.c b{font-size:14px}}
+</style>
+<section class="band chart">
+  <div class="head"><div class="l">← 何欣純</div><div class="c">行政區／差距</div><div class="r">江啟臣 →</div></div>
+  <div id="rows"></div>
+</section>
+
+<style>
+.src{color:var(--mute);font-size:14px;border-top:1px solid var(--rule)}
+.src a{color:inherit}
+</style>
+<footer class="band src">
+  資料：中選會開票結果（各區 1,980 個投開票所全數開完），各區加總與全市總票數一致。司法正義黨洪麗華全市 14,113 票（0.92%），未畫入長條，但計入得票率分母。<br>
+  整理自 <a href="https://www.soft4fun.net/tech/news/2026-taichung-mayor-election-results.htm">硬是要學 開票整理</a>、<a href="https://www.twreporter.org/a/data-reporter-2026-local-elections-result-charts">報導者</a>。
+</footer>
+
+<script>
+{
+const D=[["中區",4395,54,3750,"市區"],["東區",23167,328,19806,"市區"],["南區",36454,505,33038,"市區"],["西區",31178,367,27623,"市區"],["北區",37488,502,37925,"市區"],["西屯區",59906,866,60793,"市區"],["南屯區",50102,676,46280,"市區"],["北屯區",81761,1115,83280,"市區"],
+["太平區",57216,787,47459,"屯區"],["大里區",65485,796,47088,"屯區"],["霧峰區",18993,300,16721,"屯區"],["烏日區",23235,596,21026,"屯區"],
+["豐原區",44399,740,44142,"山線"],["潭子區",29804,530,28538,"山線"],["大雅區",24138,512,24637,"山線"],["神岡區",18509,376,16413,"山線"],["后里區",13683,376,15247,"山線"],["東勢區",10046,252,16320,"山線"],["新社區",5553,154,7661,"山線"],["石岡區",3234,77,4730,"山線"],["和平區",1763,79,4520,"山線"],
+["清水區",25521,775,22900,"海線"],["沙鹿區",25504,881,26014,"海線"],["梧棲區",17709,540,16047,"海線"],["大甲區",19664,449,19127,"海線"],["龍井區",20041,639,20413,"海線"],["大肚區",14334,460,15241,"海線"],["大安區",5192,159,5090,"海線"],["外埔區",7836,222,9402,"海線"]
+].map(([n,h,x,j,r])=>{const t=h+x+j;return{n,h,j,r,t,hp:h/t*100,jp:j/t*100}});
+const REG=["市區","屯區","山線","海線"];
+const fmt=n=>n.toLocaleString("en-US");
+const st={mode:"votes",sort:"total"};
+const el=document.getElementById("rows");
+function row(d){
+  const pct=st.mode==="pct",max=pct?80:Math.max(...D.map(e=>Math.max(e.h,e.j)));
+  const hv=pct?d.hp:d.h,jv=pct?d.jp:d.j,hw=Math.min(hv/max,1)*82,jw=Math.min(jv/max,1)*82;
+  const hWin=d.h>d.j,diff=Math.abs(d.h-d.j),dp=Math.abs(d.hp-d.jp).toFixed(1);
+  const lab=v=>pct?v.toFixed(1)+"%":fmt(v);
+  return `<div class="row" title="${d.n}：何 ${fmt(d.h)}（${d.hp.toFixed(2)}%） / 江 ${fmt(d.j)}（${d.jp.toFixed(2)}%）">
+   <div class="track l ${hWin?"win":"lose"}"><span class="bar" style="width:${hw}%"></span><span class="val num">${lab(hv)}</span></div>
+   <div class="c"><b>${d.n}</b><small class="num ${hWin?"g":"b"}">${hWin?"何":"江"} +${pct?dp+"pt":fmt(diff)}</small></div>
+   <div class="track r ${hWin?"lose":"win"}"><span class="bar" style="width:${jw}%"></span><span class="val num">${lab(jv)}</span></div></div>`;
+}
+function grpHead(name,list){
+  const h=list.reduce((s,d)=>s+d.h,0),j=list.reduce((s,d)=>s+d.j,0),w=list.filter(d=>d.h>d.j).length;
+  return `<div class="grp">${name}<span>何 ${w} 區 · 江 ${list.length-w} 區 · 合計 ${h>j?"何":"江"} +${fmt(Math.abs(h-j))}</span></div>`;
+}
+function draw(){
+  const L=[...D].sort(st.sort==="total"?(a,b)=>b.t-a.t:(a,b)=>(b.h-b.j)-(a.h-a.j));
+  el.innerHTML=L.map(row).join("");
+}
+for(const id of ["mode","sort"]){
+  const box=document.getElementById(id);
+  box.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;st[id]=b.dataset.v;for(const x of box.children)x.setAttribute("aria-pressed",x===b);draw()});
+}
+draw();
+}
+</script>
+</body>
+</html>
